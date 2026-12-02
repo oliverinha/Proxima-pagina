@@ -1,0 +1,82 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Modelo de Dados Assumido (App Próxima Página)
+    // ===============================================================
+    // Coleção: usuarios/{userId}/estante/{livroId}
+    // Campos obrigatórios validados nestas regras:
+    //   - uid: string (obrigatório, igual ao userId do caminho e do usuário logado)
+    //   - status: string (obrigatório, apenas 'para_ler' ou 'lido')
+    // Observação: outros campos do livro (como título, autor, capa, etc.)
+    // podem ser salvos no documento conforme o app for evoluindo.
+    // ===============================================================
+
+    // ===============================================================
+    // Funções Auxiliares (Helpers)
+    // ===============================================================
+
+    // Verifica se o usuário está autenticado no Firebase Auth
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Verifica se o usuário logado é o dono do caminho (userId)
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verifica se os campos obrigatórios existem no documento enviado
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Garante que o campo uid não seja alterado em uma atualização
+    function uidNotModified() {
+      return request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validador de domínio: garante que o livro tenha uid e status válidos
+    // Usado tanto na criação (create) quanto na atualização (update)
+    function isValidLivro(data, userId) {
+      return hasRequiredFields(['uid', 'status'])
+        && data.keys().size() <= 30
+        && data.uid is string
+        && data.uid.size() > 0
+        && data.uid.size() <= 128
+        && data.uid == userId
+        && data.status is string
+        && data.status in ['para_ler', 'lido'];
+    }
+
+    // ===============================================================
+    // Regras da Estante do Usuário
+    // ===============================================================
+    match /usuarios/{userId}/estante/{livroId} {
+      // Leitura (get e list): apenas o próprio usuário autenticado pode ler sua estante
+      allow read: if isOwner(userId);
+
+      // Criação: apenas o dono pode criar, desde que envie uid == userId e status válido
+      allow create: if isOwner(userId)
+        && isValidLivro(request.resource.data, userId);
+
+      // Atualização: apenas o dono pode atualizar, mantendo o uid intacto e status válido
+      allow update: if isOwner(userId)
+        && uidNotModified()
+        && isValidLivro(request.resource.data, userId);
+
+      // Exclusão: apenas o próprio usuário autenticado pode apagar livros da sua estante
+      allow delete: if isOwner(userId);
+    }
+
+    // ===============================================================
+    // Bloqueio Padrão (Default Deny)
+    // ===============================================================
+    // Qualquer outra coleção ou documento do banco fica bloqueado por padrão
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

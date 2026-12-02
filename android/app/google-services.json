@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1079268585891",
+    "project_id": "proxima-pagina-3157e",
+    "storage_bucket": "proxima-pagina-3157e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1079268585891:android:63063af98d1652ea746a16",
+        "android_client_info": {
+          "package_name": "br.edu.ifro.proximapagina"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCjGdUifuozyc8AoOzghhhcWZFtHyJ0QAw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
